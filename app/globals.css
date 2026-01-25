@@ -5,7 +5,69 @@ html, body, #__next {
   font-family: Inter, Roboto, -apple-system, "Segoe UI", "Helvetica Neue", Arial;
 }
 
+/* Prevent Material Icons from flashing large before loading */
+.MuiIcon-root, .material-icons {
+  font-family: 'Material Icons';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: 'liga';
+}
+
+/* Prevent layout shift during font loading */
+@font-face {
+  font-family: 'Material Icons';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: local('Material Icons');
+}
+
 /* override MUI drawer paper rounding on some setups */
 .MuiDrawer-paper {
   border-radius: 12px;
 }
+
+/* Mobile-first sensible defaults */
+* { box-sizing: border-box; }
+
+/* Touch-friendly targets */
+button, a, .touch-target {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 12px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: rgba(0,0,0,0.08);
+}
+
+/* Make tables horizontally scrollable on small screens */
+.table-responsive, .tableWrapper {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Utility: stack form rows on small screens */
+@media (max-width: 767px) {
+  .row { display: block; }
+  .col { width: 100%; display: block; }
+  .hide-mobile { display: none !important; }
+  .show-mobile { display: block !important; }
+}
+@media (min-width: 768px) {
+  .show-desktop { display: block; }
+  .hide-desktop { display: none; }
+}
+
+/* Ensure body scrolls on small screens */
+body { -webkit-overflow-scrolling: touch; }

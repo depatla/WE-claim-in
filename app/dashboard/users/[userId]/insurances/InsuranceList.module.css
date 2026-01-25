@@ -100,3 +100,10 @@
   justify-content: space-between;
   align-items: center;
 }
+
+@media (max-width: 767px) {
+  .container { height: auto; padding-bottom: 80px; }
+  .content { padding: 0 12px 24px; }
+  .fab { bottom: 16px; right: 16px; }
+  .nomineeRow { flex-direction: row; gap: 8px; }
+}

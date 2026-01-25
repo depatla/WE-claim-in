@@ -6,7 +6,11 @@ import DashboardSidebar from "./components/DashboardSidebar";
 
 const HEADER_HEIGHT = 72; // must match header height
 
-export default function DashboardLayout({ children }) {
+export default function DashboardLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <Box
       sx={{

@@ -20,3 +20,10 @@
   justify-content: space-between;
   align-items: center;
 }
+
+/* Responsive */
+@media (max-width: 767px) {
+  .row { flex-direction: row; gap: 8px; }
+  .header { gap: 8px; }
+  .card { padding: 10px; }
+}

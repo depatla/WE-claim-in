@@ -3,7 +3,9 @@ import prisma from "@/lib/prisma";
 import jwt from "jsonwebtoken";
 
 /* ---------------- AUTH HELPER ---------------- */
-function getUserIdFromRequest(req: Request): number | null {
+function getUserAuthFromRequest(
+  req: Request,
+): { id: number; role: string } | null {
   const cookie = req.headers.get("cookie");
   if (!cookie) return null;
 
@@ -14,33 +16,97 @@ function getUserIdFromRequest(req: Request): number | null {
 
   if (!token) return null;
 
-  const payload = jwt.verify(token, process.env.JWT_SECRET!) as {
-    id: number;
-  };
+  try {
+    const payload = jwt.verify(token, process.env.JWT_SECRET!) as {
+      id: number;
+      role: string;
+    };
+    return payload;
+  } catch {
+    return null;
+  }
+}
 
-  return payload.id;
+async function getAccessibleUserIds(
+  systemUserId: number,
+  role: string,
+): Promise<number[]> {
+  if (role === "SUPER_ADMIN") {
+    const allUsers = await prisma.user.findMany({ select: { id: true } });
+    return allUsers.map((u) => u.id);
+  }
+
+  if (role === "ADMIN") {
+    const createdByAdmin = await prisma.user.findMany({
+      where: { createdById: systemUserId },
+      select: { id: true },
+    });
+
+    const agentsCreatedByAdmin = await prisma.systemUser.findMany({
+      where: { createdById: systemUserId, role: "AGENT" },
+      select: { id: true },
+    });
+
+    const agentIds = agentsCreatedByAdmin.map((a) => a.id);
+
+    const usersCreatedByAgents = await prisma.user.findMany({
+      where: { createdById: { in: agentIds } },
+      select: { id: true },
+    });
+
+    const allIds = [
+      ...createdByAdmin.map((u) => u.id),
+      ...usersCreatedByAgents.map((u) => u.id),
+    ];
+    return [...new Set(allIds)];
+  }
+
+  const ownUsers = await prisma.user.findMany({
+    where: { createdById: systemUserId },
+    select: { id: true },
+  });
+  return ownUsers.map((u) => u.id);
 }
 
 /* ---------------- GET USERS ---------------- */
 export async function GET(req: Request) {
   console.log("Fetching users");
   try {
-    // const userId = getUserIdFromRequest(req);
+    const auth = getUserAuthFromRequest(req);
 
-    // console.log("Authenticated user ID:", userId);
-    // if (!userId) {
-    //   return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
-    // }
+    if (!auth) {
+      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+    }
+
+    const accessibleUserIds = await getAccessibleUserIds(auth.id, auth.role);
 
     const users = await prisma.user.findMany({
+      where: { id: { in: accessibleUserIds } },
+      select: {
+        id: true,
+        fullName: true,
+        mobile: true,
+        email: true,
+        proofType: true,
+        proofNumber: true,
+        createdAt: true,
+        createdBy: {
+          select: {
+            id: true,
+            name: true,
+            role: true,
+          },
+        },
+      },
       orderBy: { createdAt: "desc" },
     });
 
     return NextResponse.json({ users });
   } catch (error) {
+    console.error("Error fetching users:", error);
     return NextResponse.json(
       { message: "Failed to fetch users" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -49,23 +115,23 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     console.log("Creating new user");
-    // const userId = getUserIdFromRequest(req);
-    // if (!userId) {
-    //   return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
-    // }
+    const auth = getUserAuthFromRequest(req);
+    if (!auth) {
+      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+    }
 
     const body = await req.json();
 
     console.log("Creating user:", body);
 
-    const allowedProofTypes = ["AADHAR", "PAN"]; // update to match your Prisma enum
+    const allowedProofTypes = ["AADHAR", "PAN"];
     if (body.proofType && !allowedProofTypes.includes(body.proofType)) {
       return NextResponse.json(
         {
           message:
             "Invalid proofType. Allowed: " + allowedProofTypes.join(", "),
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -74,17 +140,18 @@ export async function POST(req: Request) {
         fullName: body.fullName,
         mobile: body.mobile,
         email: body.email || null,
-        proofType: body.proofType, // "AADHAR" | "PAN"
+        proofType: body.proofType,
         proofNumber: body.proofNumber,
-        createdById: 1, // TODO: from JWT later
+        createdById: auth.id,
       },
     });
 
     return NextResponse.json({ user }, { status: 201 });
   } catch (error) {
+    console.error("Error creating user:", error);
     return NextResponse.json(
       { message: "Failed to create user" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

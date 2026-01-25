@@ -29,3 +29,15 @@
   flex-direction: column;
   gap: 16px;
 }
+
+/* Mobile responsive adjustments */
+@media (max-width: 767px) {
+  .container { height: auto; padding-bottom: 80px; }
+  .tableWrapper { padding: 0 12px 24px; }
+  .fab { bottom: 16px; right: 16px; }
+  /* stack table rows if using simple tables */
+  .tableWrapper table { width: 100%; border-collapse: separate; border-spacing: 0 12px; }
+  .tableWrapper thead { display: none; }
+  .tableWrapper tr { display: block; margin-bottom: 12px; background: #fff; padding: 12px; border-radius: 8px; }
+  .tableWrapper td { display: flex; justify-content: space-between; padding: 6px 0; }
+}

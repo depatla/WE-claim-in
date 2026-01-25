@@ -28,6 +28,15 @@ const theme = createTheme({
   shape: {
     borderRadius: 12,
   },
+  components: {
+    MuiCssBaseline: {
+      styleOverrides: {
+        "@font-face": {
+          fontDisplay: "swap",
+        },
+      },
+    },
+  },
 });
 
 export default theme;
