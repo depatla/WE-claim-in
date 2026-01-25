@@ -6,7 +6,7 @@ import { Prisma } from "@prisma/client";
 
 export async function PUT(
   req: Request,
-  context: { params: Promise<{ insuranceId: string }> }
+  context: { params: Promise<{ insuranceId: string }> },
 ) {
   try {
     const { insuranceId } = await context.params;
@@ -15,7 +15,7 @@ export async function PUT(
     if (!id || isNaN(id)) {
       return NextResponse.json(
         { message: "Invalid insuranceId" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -28,6 +28,7 @@ export async function PUT(
       insuranceFromDate,
       insuranceToDate,
       insuranceAmount,
+      category = "SINGLE",
     } = body;
 
     /* ---------- VALIDATION ---------- */
@@ -41,14 +42,14 @@ export async function PUT(
     ) {
       return NextResponse.json(
         { message: "Missing required fields" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     if (new Date(insuranceToDate) <= new Date(insuranceFromDate)) {
       return NextResponse.json(
         { message: "To date must be after From date" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -59,11 +60,18 @@ export async function PUT(
     ) {
       return NextResponse.json(
         { message: "Insurance amount must be greater than 0" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
-    /* ---------- UPDATE ---------- */
+    if (!["SINGLE", "GROUP"].includes(category)) {
+      return NextResponse.json(
+        { message: "Invalid insurance category" },
+        { status: 400 },
+      );
+    }
+
+    /* ---------- UPDATE INSURANCE & CATEGORY ---------- */
 
     const insurance = await prisma.insurance.update({
       where: { id },
@@ -77,6 +85,16 @@ export async function PUT(
           insuranceAmount && insuranceAmount !== ""
             ? new Prisma.Decimal(insuranceAmount)
             : null,
+        categories: {
+          upsert: {
+            create: {
+              category: category as "SINGLE" | "GROUP",
+            },
+            update: {
+              category: category as "SINGLE" | "GROUP",
+            },
+          },
+        },
       },
     });
 
@@ -85,7 +103,7 @@ export async function PUT(
     console.error("UPDATE_INSURANCE_ERROR:", error);
     return NextResponse.json(
       { message: "Internal server error" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -94,7 +112,7 @@ export async function PUT(
 
 export async function DELETE(
   req: Request,
-  context: { params: Promise<{ insuranceId: string }> }
+  context: { params: Promise<{ insuranceId: string }> },
 ) {
   try {
     const { insuranceId } = await context.params;
@@ -103,12 +121,36 @@ export async function DELETE(
     if (!id || isNaN(id)) {
       return NextResponse.json(
         { message: "Invalid insuranceId" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     /* ---------- DELETE NOMINEES FIRST ---------- */
     await prisma.nominee.deleteMany({
+      where: { insuranceId: id },
+    });
+
+    /* ---------- DELETE GROUP MEMBER NOMINEES ---------- */
+    const groupMembers = await prisma.insuranceGroupMember.findMany({
+      where: { insuranceId: id },
+      select: { id: true },
+    });
+
+    if (groupMembers.length > 0) {
+      await prisma.groupMemberNominee.deleteMany({
+        where: {
+          memberId: { in: groupMembers.map((m) => m.id) },
+        },
+      });
+    }
+
+    /* ---------- DELETE GROUP MEMBERS ---------- */
+    await prisma.insuranceGroupMember.deleteMany({
+      where: { insuranceId: id },
+    });
+
+    /* ---------- DELETE INSURANCE CATEGORY ---------- */
+    await prisma.insuranceCategory.deleteMany({
       where: { insuranceId: id },
     });
 
@@ -122,7 +164,7 @@ export async function DELETE(
     console.error("DELETE_INSURANCE_ERROR:", error);
     return NextResponse.json(
       { message: "Internal server error" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

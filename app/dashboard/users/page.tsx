@@ -46,6 +46,12 @@ type User = {
   email?: string | null;
   proofType: "AADHAR" | "PAN";
   proofNumber: string;
+  createdAt?: string;
+  createdBy?: {
+    id: number;
+    name: string;
+    role: "SUPER_ADMIN" | "ADMIN" | "AGENT";
+  };
 };
 
 type SnackbarState = {
@@ -288,6 +294,9 @@ export default function UsersPage() {
                   <TableCell sx={{ fontWeight: 600 }}>Email</TableCell>
                 )}
                 <TableCell sx={{ fontWeight: 600 }}>Proof</TableCell>
+                {!isMobile && (
+                  <TableCell sx={{ fontWeight: 600 }}>Created By</TableCell>
+                )}
                 <TableCell align="center" sx={{ fontWeight: 600 }}>
                   Actions
                 </TableCell>
@@ -298,14 +307,67 @@ export default function UsersPage() {
               {!loading &&
                 filteredUsers.map((user) => (
                   <TableRow key={user.id} hover>
-                    <TableCell>{user.fullName}</TableCell>
-                    {!isMobile && <TableCell>{user.mobile}</TableCell>}
-                    {!isMobile && <TableCell>{user.email || "-"}</TableCell>}
-                    <TableCell>{user.proofType}</TableCell>
+                    {isMobile ? (
+                      <TableCell colSpan={5}>
+                        <Paper
+                          elevation={0}
+                          sx={{
+                            p: 2,
+                            borderRadius: 2,
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            gap: 2,
+                            background: "#fff",
+                            boxShadow: "0 6px 18px rgba(0,0,0,0.04)",
+                          }}
+                        >
+                          <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}>
+                            <Typography fontWeight={600}>{user.fullName}</Typography>
 
-                    <TableCell align="center">
-                      {!isMobile ? (
-                        <>
+                            <Box sx={{ display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
+                              <Typography variant="body2">{user.mobile}</Typography>
+
+                              <Typography variant="body2" color="text.secondary">
+                                {user.proofType} · {user.proofNumber}
+                              </Typography>
+                            </Box>
+
+                            {user.createdBy && (
+                              <Typography variant="caption" color="text.secondary">
+                                Created by: {user.createdBy.name} ({user.createdBy.role})
+                              </Typography>
+                            )}
+                          </Box>
+
+                          <Box>
+                            <IconButton
+                              size="small"
+                              aria-label={`Open actions for ${user.fullName}`}
+                              onClick={(e) => handleMenuOpen(e as unknown as React.MouseEvent<HTMLElement>, user)}
+                            >
+                              <MoreVertIcon />
+                            </IconButton>
+                          </Box>
+                        </Paper>
+                      </TableCell>
+                    ) : (
+                      <>
+                        <TableCell>{user.fullName}</TableCell>
+                        <TableCell>{user.mobile}</TableCell>
+                        <TableCell>{user.email || "-"}</TableCell>
+                        <TableCell>{user.proofType}</TableCell>
+                        <TableCell>
+                          {user.createdBy ? (
+                            <Typography variant="body2">
+                              {user.createdBy.name} ({user.createdBy.role})
+                            </Typography>
+                          ) : (
+                            "-"
+                          )}
+                        </TableCell>
+
+                        <TableCell align="center">
                           <IconButton
                             size="small"
                             onClick={() =>
@@ -323,16 +385,9 @@ export default function UsersPage() {
                           >
                             <MoreVertIcon />
                           </IconButton>
-                        </>
-                      ) : (
-                        <IconButton
-                          size="small"
-                          onClick={(e) => handleMenuOpen(e, user)}
-                        >
-                          <MoreVertIcon />
-                        </IconButton>
-                      )}
-                    </TableCell>
+                        </TableCell>
+                      </>
+                    )}
                   </TableRow>
                 ))}
 

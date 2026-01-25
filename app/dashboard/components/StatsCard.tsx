@@ -4,7 +4,17 @@ import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 import Box from "@mui/material/Box";
 
-export default function StatsCard({ title, value, color, glassy }) {
+export default function StatsCard({
+  title,
+  value,
+  color,
+  glassy,
+}: {
+  title: string;
+  value: string | number;
+  color: string;
+  glassy?: boolean;
+}) {
   return (
     <Paper
       elevation={glassy ? 0 : 4}

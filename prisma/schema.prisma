@@ -7,18 +7,30 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// ================= SYSTEM USERS =================
+
 model SystemUser {
-  id        Int      @id @default(autoincrement())
-  name      String   @db.VarChar(150)
-  email     String   @unique @db.VarChar(150)
-  password  String
-  role      String   @db.VarChar(20)
-  status    String   @default("ACTIVE") @db.VarChar(20)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamp(6)
+  id          Int      @id @default(autoincrement())
+  name        String   @db.VarChar(150)
+  email       String   @unique @db.VarChar(150)
+  password    String
+  role        system_role
+  status      user_status @default(ACTIVE)
+
+  createdById Int?     @map("created_by_id")
+
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(6)
+  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamp(6)
+
+  createdBy   SystemUser?  @relation("UserHierarchy", fields: [createdById], references: [id])
+  agents      SystemUser[] @relation("UserHierarchy")
+
+  users       User[]
 
   @@map("system_users")
 }
+
+// ================= CUSTOMER USERS =================
 
 model User {
   id          Int      @id @default(autoincrement())
@@ -27,26 +39,43 @@ model User {
   email       String?  @db.VarChar(150)
   proofType   String   @map("proof_type") @db.VarChar(20)
   proofNumber String   @map("proof_number") @db.VarChar(50)
+
   createdById Int      @map("created_by_id")
+  createdBy   SystemUser @relation(fields: [createdById], references: [id])
+
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(6)
+
+  insurances  Insurance[]
 
   @@map("users")
 }
 
+// ================= INSURANCE =================
+
 model Insurance {
   id                Int       @id @default(autoincrement())
   userId            Int       @map("user_id")
+  user              User      @relation(fields: [userId], references: [id])
+
   companyName       String    @map("company_name") @db.VarChar(150)
   insuranceNumber   String    @map("insurance_number") @db.VarChar(100)
   insuranceType     String    @map("insurance_type") @db.VarChar(50)
+
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamp(6)
   updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamp(6)
   insuranceFromDate DateTime? @map("insurance_from_date") @db.Date
   insuranceToDate   DateTime? @map("insurance_to_date") @db.Date
   insuranceAmount   Decimal?  @map("insurance_amount") @db.Decimal(10, 2)
 
+  categories   InsuranceCategory?
+  groupMembers InsuranceGroupMember[]
+
+  nominees     Nominee[]
+
   @@map("insurance")
 }
+
+// ================= NOMINEE =================
 
 model Nominee {
   id          Int      @id @default(autoincrement())
@@ -54,11 +83,16 @@ model Nominee {
   nomineeName String   @map("nominee_name") @db.VarChar(150)
   mobile      String   @db.VarChar(15)
   relation    String   @db.VarChar(50)
+
+  Insurance   Insurance @relation(fields: [insuranceId], references: [id])
+
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(6)
   updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamp(6)
 
   @@map("nominee")
 }
+
+// ================= AUTH =================
 
 model AuthUser {
   id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -83,6 +117,56 @@ model Person {
   authUserId  String?   @unique @db.Uuid
   AuthUser    AuthUser? @relation(fields: [authUserId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_authuser")
 }
+
+// ================= GROUP INSURANCE =================
+
+enum insurance_category {
+  SINGLE
+  GROUP
+}
+
+model InsuranceCategory {
+  id          Int                @id @default(autoincrement())
+  insuranceId Int                @unique @map("insurance_id")
+  category    insurance_category @default(SINGLE)
+
+  Insurance   Insurance @relation(fields: [insuranceId], references: [id])
+
+  @@map("insurance_category_map")
+}
+
+model InsuranceGroupMember {
+  id          Int      @id @default(autoincrement())
+  insuranceId Int      @map("insurance_id")
+  fullName    String   @map("full_name") @db.VarChar(150)
+  mobile      String   @db.VarChar(15)
+  relation    String   @db.VarChar(50)
+
+  Insurance   Insurance @relation(fields: [insuranceId], references: [id])
+  nominees    GroupMemberNominee[]
+
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(6)
+  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamp(6)
+
+  @@map("insurance_group_members")
+}
+
+model GroupMemberNominee {
+  id        Int      @id @default(autoincrement())
+  memberId  Int      @map("member_id")
+  name      String   @db.VarChar(150)
+  mobile    String   @db.VarChar(15)
+  relation  String   @db.VarChar(50)
+
+  Member    InsuranceGroupMember @relation(fields: [memberId], references: [id])
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(6)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamp(6)
+
+  @@map("group_member_nominees")
+}
+
+// ================= ENUMS =================
 
 enum proof_type {
   AADHAR

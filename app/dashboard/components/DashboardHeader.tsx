@@ -68,7 +68,12 @@ export default function DashboardHeader() {
       <Toolbar className={styles.toolbar}>
         {/* LEFT */}
         <Box sx={{ display: "flex", alignItems: "center", gap: 1.2 }}>
-          <IconButton className={styles.menuButton} onClick={toggleSidebar}>
+          <IconButton
+            className={`${styles.menuButton} touch-target`}
+            aria-label="Open navigation"
+            onClick={toggleSidebar}
+            size="large"
+          >
             <MenuIcon sx={{ color: "white" }} />
           </IconButton>
 
@@ -122,7 +127,7 @@ export default function DashboardHeader() {
                 <SearchIcon sx={{ color: "#7b8aa0" }} />
 
                 <InputBase
-                  {...params.inputProps}
+                  {...(params.inputProps as any)}
                   placeholder="Search user by name or mobile"
                 />
 

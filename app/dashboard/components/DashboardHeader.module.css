@@ -40,17 +40,19 @@
 .searchInner {
   display: flex;
   align-items: center;
-  background: rgba(255, 255, 255, 0.12);
+  background: #ffffff;
   padding: 8px 14px;
   border-radius: 50px;
-  max-width: 540px;
+  max-width: 700px;
   width: 100%;
-  backdrop-filter: blur(6px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
 /* Hamburger only on mobile */
 .menuButton {
   display: inline-flex;
+  min-width: 44px;
+  min-height: 44px;
 }
 
 @media (min-width: 900px) {
@@ -90,4 +92,12 @@
 .optionMobile {
   font-size: 14px;
   color: #6b7280;
+}
+
+/* Responsive tweaks */
+@media (max-width: 767px) {
+  .header { height: 64px; }
+  .logo { font-size: 18px; }
+  .searchWrap { padding: 0 8px; }
+  .searchInner { max-width: 320px; padding: 6px 10px; }
 }
